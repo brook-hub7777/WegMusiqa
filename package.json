@@ -7,9 +7,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node tests/player.mjs && node tests/localMedia.mjs",
-    "test:media": "node tests/localMedia.mjs"
+    "test:media": "node tests/localMedia.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -24,6 +28,7 @@
     "vite": "^8.4.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3"
   }
