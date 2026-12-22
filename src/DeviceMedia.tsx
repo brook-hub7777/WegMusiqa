@@ -30,6 +30,7 @@ import {
 import { stored, tracks, type Music } from "./music";
 import { Mark, Empty } from "./Panels";
 import "./device.css";
+const deviceWide = localMediaScanner.deviceWide;
 
 type Choice = "new" | "skipped" | "granted" | "denied";
 type Screen = "intro" | "settings" | "busy" | "result" | "problem" | null;
@@ -143,7 +144,9 @@ export function useDevice(
         canceled
           ? "Selection canceled. Your library is unchanged."
           : denied
-            ? "Access was denied. Choose a folder you can read or import individual files."
+            ? deviceWide
+              ? "Access was denied. Allow Music and audio or Photos and videos in Android app permissions, or import individual files."
+              : "Access was denied. Choose a folder you can read or import individual files."
             : name === "QuotaExceededError"
               ? "This browser is out of storage. Free some space or choose fewer files."
               : e instanceof Error
@@ -303,9 +306,10 @@ export function DeviceDialog({ device: d }: { device: Device }) {
                   Import files
                 </button>
                 <p>
-                  Rescan checks linked folders and saved copies. If your browser
-                  uses copies, choose Add Folder again to refresh them. Removing
-                  an item leaves the original file on your device.
+                  {deviceWide
+                    ? "Rescan checks music and videos allowed by Android, plus linked folders. Manage access in Android Settings under Apps → WegMusiqa → Permissions."
+                    : "Rescan checks linked folders and saved copies. If your browser uses copies, choose Add Folder again to refresh them."}{" "}
+                  Removing an item leaves the original file on your device.
                 </p>
               </>
             ) : busy || result ? (
@@ -360,13 +364,17 @@ export function DeviceDialog({ device: d }: { device: Device }) {
                 <p role="status">
                   {d.message ||
                     (d.choice === "denied"
-                      ? "Folder access was denied. Try again or choose individual files."
-                      : "Choose a folder to find your songs and videos. WegMusiqa reads only what you select and keeps your library on this device.")}
+                      ? "Media access was denied. Try again or choose individual files."
+                      : deviceWide
+                        ? "Allow Android to share your music and videos with WegMusiqa. We scan the media you allow and keep your library on this device. You can also pick individual files."
+                        : "Choose a folder to find your songs and videos. WegMusiqa reads only what you select and keeps your library on this device.")}
                 </p>
                 <button
                   className="gold"
                   onClick={() =>
-                    problem ? d.retry() : d.run({ action: "folder" })
+                    problem
+                      ? d.retry()
+                      : d.run({ action: deviceWide ? "rescan" : "folder" })
                   }
                 >
                   <HardDrive size={19} />
