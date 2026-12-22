@@ -18,6 +18,13 @@ import {
 } from "lucide-react";
 import { all, sessions, tracks, time, stored, type Music } from "./music";
 import { Mark, Empty, Like, type Panel } from "./Panels";
+import {
+  DeviceBrowser,
+  DeviceDialog,
+  DeviceTools,
+  Unavailable,
+  useDevice,
+} from "./DeviceMedia";
 const tabs = ["Home", "Search", "Library"],
   sections = [
     "Playlists",
@@ -25,6 +32,9 @@ const tabs = ["Home", "Search", "Library"],
     "Recently Played",
     "Songs",
     "Music Videos",
+    "Music",
+    "Videos",
+    "Folders",
   ];
 const videos = all.filter((n) => tracks[n].video);
 function Rail({
@@ -94,7 +104,12 @@ export function Library({
     window.scrollTo(0, 0);
     if (t === 1) requestAnimationFrame(() => input.current?.focus());
   }
-  const matches = all.filter((n) => {
+  const device = useDevice(
+    m,
+    (video) => go(2, video ? 6 : 5),
+    inactive || !!document.querySelector("dialog:not(.device-dialog)[open]"),
+  );
+  const matches = [...m.localIds, ...all].filter((n) => {
     const t = tracks[n];
     return [t.title, t.artist, t.album, t.video ? "music video" : ""]
       .join(" ")
@@ -106,38 +121,43 @@ export function Library({
       ? matches
       : section === 0
         ? (m.playlists[playlist]?.ids ?? [])
-        : [
+        : ([
             [],
             m.favorites,
             m.recent,
             all.filter((n) => tracks[n].audio),
             videos,
-          ][section];
+          ][section] ?? []);
+  const playable = list.filter((n) => !tracks[n].local?.unavailable);
   function covers(ids: number[], film = false) {
-    return ids.map((n) => {
-      const t = tracks[n];
-      return (
-        <button
-          className="cover"
-          key={n}
-          onClick={() => (film ? watch(n) : m.start(n, ids))}
-        >
-          <div>
-            <img src={t.cover} alt="" />
-            <span>
-              <Play size={20} fill="currentColor" />
-            </span>
-          </div>
-          <b>{t.title}</b>
-          <small>{t.artist}</small>
-        </button>
-      );
-    });
+    return ids
+      .filter((n) => !tracks[n].local?.unavailable)
+      .map((n) => {
+        const t = tracks[n];
+        return (
+          <button
+            className="cover"
+            key={n}
+            onClick={() => (film ? watch(n) : m.start(n, ids))}
+          >
+            <div>
+              <img src={t.cover} alt="" />
+              <span>
+                <Play size={20} fill="currentColor" />
+              </span>
+            </div>
+            <b>{t.title}</b>
+            <small>{t.artist}</small>
+          </button>
+        );
+      });
   }
   function rows(ids: number[]) {
     return ids.length ? (
       ids.map((n) => {
         const t = tracks[n];
+        if (t.local?.unavailable)
+          return <Unavailable key={n} n={n} device={device} />;
         return (
           <div className={"row " + (m.id === n ? "current" : "")} key={n}>
             <button
@@ -185,6 +205,7 @@ export function Library({
   }
   return (
     <div className={"library " + (collapsed ? "compact" : "")} inert={inactive}>
+      <DeviceDialog device={device} />
       <aside>
         <div className="brand">
           <Mark />
@@ -198,7 +219,7 @@ export function Library({
               key={i}
               aria-label={tabs[i]}
               aria-current={i === tab ? "page" : undefined}
-              onClick={() => go(i)}
+              onClick={() => go(i, i === 2 && m.localIds.length ? 5 : 0)}
             >
               <Icon size={21} />
               <span>{tabs[i]}</span>
@@ -357,19 +378,35 @@ export function Library({
                 />
               </label>
             ) : (
-              <div className="filters">
-                {sections.map((s, i) => (
-                  <button
-                    key={i}
-                    aria-pressed={i === section}
-                    onClick={() => go(2, i)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
+              <>
+                <DeviceTools device={device} />
+                <div className="filters">
+                  {[5, 6, 7, 0, 1, 2, 3, 4].map((i) => (
+                    <button
+                      key={i}
+                      aria-pressed={i === section}
+                      onClick={(e) => {
+                        go(2, i);
+                        e.currentTarget.scrollIntoView({
+                          block: "nearest",
+                          inline: "nearest",
+                        });
+                      }}
+                    >
+                      {sections[i]}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
-            {tab === 2 && section === 0 && playlist < 0 ? (
+            {tab === 2 && section >= 5 ? (
+              <DeviceBrowser
+                key={section}
+                mode={(["Music", "Videos", "Folders"] as const)[section - 5]}
+                ids={m.localIds}
+                rows={rows}
+              />
+            ) : tab === 2 && section === 0 && playlist < 0 ? (
               <>
                 <div className="heading">
                   <h2>Playlists</h2>
@@ -410,11 +447,13 @@ export function Library({
                         ? m.playlists[playlist].name
                         : sections[section]}
                   </h2>
-                  {!!list.length && (
+                  {!!playable.length && (
                     <div className="flex">
                       <button
                         aria-label="Play all"
-                        onClick={() => m.start(list[0], list, section === 4)}
+                        onClick={() =>
+                          m.start(playable[0], playable, section === 4)
+                        }
                       >
                         <Play fill="currentColor" size={19} />
                       </button>
@@ -422,8 +461,10 @@ export function Library({
                         aria-label="Shuffle all"
                         onClick={() =>
                           m.start(
-                            list[Math.floor(Math.random() * list.length)],
-                            list,
+                            playable[
+                              Math.floor(Math.random() * playable.length)
+                            ],
+                            playable,
                             section === 4,
                             true,
                           )
