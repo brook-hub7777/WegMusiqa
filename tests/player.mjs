@@ -40,6 +40,13 @@ try {
       waitUntil: "domcontentloaded",
     });
     await p.locator(".opener").waitFor();
+    const skip = btn("Skip for now (use demo library)");
+    await skip.waitFor();
+    if (mobile) await skip.tap();
+    else {
+      await skip.focus();
+      await key("Enter");
+    }
     await wait(450);
     assert.equal(await p.locator(".brand:visible").count(), 1);
     assert(
