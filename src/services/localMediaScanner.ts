@@ -231,7 +231,23 @@ class BrowserScanner implements LocalMediaScanner {
       if (!chosen.length)
         throw new DOMException("Selection canceled", "AbortError");
       for (const file of chosen) {
-        const path = file.webkitRelativePath || file.name;
+        let path = file.webkitRelativePath || file.name;
+        // A standalone file picker hides parent directories. Keep different
+        // versions with a shared basename while ignoring exact repeats.
+        if (!file.webkitRelativePath && !replacing) {
+          for (let suffix = 2; ; suffix++) {
+            const saved = existing.get(path),
+              pending = sources.get(path)?.file;
+            if (!saved && !pending) break;
+            const fingerprint = signature(path, file);
+            if (
+              (saved && version(saved) === fingerprint) ||
+              (pending && signature(path, pending) === fingerprint)
+            )
+              break;
+            path = file.name.replace(/(\.[^.]+)$/, " (" + suffix + ")$1");
+          }
+        }
         const root = file.webkitRelativePath ? path.split("/")[0] : undefined;
         if (root) scanned.add(root);
         add({ path, root, file });
@@ -267,7 +283,7 @@ class BrowserScanner implements LocalMediaScanner {
         }
       }
       for (const row of rows)
-        if (!row.root || !names.includes(row.root)) add(row);
+        if ((!row.root || !names.includes(row.root)) && !row.missing) add(row);
     }
     if (replacing) {
       const source = sources.values().next().value;
@@ -324,6 +340,9 @@ class BrowserScanner implements LocalMediaScanner {
       }
       progress.processed++;
       publish();
+      // Cached reads can otherwise monopolize the event loop on large rescans.
+      if (progress.processed % 50 === 0)
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
     for (const row of rows)
       if (
