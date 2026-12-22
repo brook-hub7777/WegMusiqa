@@ -74,6 +74,7 @@ final class MediaArtwork {
 
     private static void put(MediaMetadataRetriever reader, JSONObject record, String key, int tag) throws Exception {
         String value = reader.extractMetadata(tag);
-        if (value != null && !value.isBlank()) record.put(key, value);
+        if (value != null && !value.trim().isEmpty()) record.put(key, value);
     }
 }
+
