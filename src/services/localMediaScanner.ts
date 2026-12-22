@@ -294,7 +294,12 @@ class BrowserScanner implements LocalMediaScanner {
         const kind = mediaKind(source.path)!;
         const unchanged =
           previous && signature(source.path, file) === version(previous);
-        if (!unchanged || previous?.missing || replacing || chosen) {
+        if (
+          !unchanged ||
+          previous?.missing ||
+          replacing ||
+          (source.handle && chosen)
+        ) {
           const tags = unchanged ? previous : await readTags(file, kind);
           changes.push({
             key: previous?.key,
@@ -339,7 +344,9 @@ class BrowserScanner implements LocalMediaScanner {
       writes.push(tx.objectStore("media").put(row));
     }
     await Promise.all([...writes, tx.done]);
-    for (const row of changes) if (row.key !== undefined) this.release(row.key);
+    // Keep the playing element's URL alive on an unchanged folder import.
+    // restore() refreshes URLs for changed signatures and availability.
+    if (replacing?.key !== undefined) this.release(replacing.key);
     return this.restore();
   }
 }
