@@ -459,6 +459,9 @@ export function DeviceBrowser({
       folders.get(next)!.push(n);
     }
   }
+  const count =
+    visible.length +
+    [...folders.values()].reduce((total, files) => total + files.length, 0);
   return (
     <>
       {mode === "Music" && (
@@ -494,7 +497,9 @@ export function DeviceBrowser({
                 ? "Local videos"
                 : "Folders")}
         </h2>
-        <small>{filtered.length} files</small>
+        <small>
+          {count} {count === 1 ? "file" : "files"}
+        </small>
       </div>
       {!filtered.length && (
         <Empty>
