@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node tests/player.mjs"
+    "test": "node tests/player.mjs && node tests/localMedia.mjs",
+    "test:media": "node tests/localMedia.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
