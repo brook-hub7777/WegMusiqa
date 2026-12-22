@@ -85,7 +85,7 @@ export async function readTags(file: File, kind: Kind): Promise<Tags> {
     });
     tags.title = common.title?.trim() || tags.title;
     tags.artist =
-      common.artist?.trim() || common.albumartist?.trim() || tags.artist;
+      common.artist?.trim() || common.albumArtist?.trim() || tags.artist;
     tags.album = common.album?.trim() || tags.album;
     if (format.duration && Number.isFinite(format.duration))
       tags.duration = format.duration;
