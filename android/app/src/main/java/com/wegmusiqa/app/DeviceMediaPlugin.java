@@ -70,11 +70,11 @@ public final class DeviceMediaPlugin extends Plugin {
     }
 
     @PluginMethod public void listMedia(PluginCall call) {
-        execute(call, "list", List.of());
+        execute(call, "list", java.util.Collections.emptyList());
     }
 
     @PluginMethod public void removeMedia(PluginCall call) {
-        execute(call, "remove", List.of());
+        execute(call, "remove", java.util.Collections.emptyList());
     }
 
     @PluginMethod public void cancelScan(PluginCall call) {
@@ -86,7 +86,7 @@ public final class DeviceMediaPlugin extends Plugin {
     @PluginMethod public void scanMedia(PluginCall call) {
         String mode = call.getString("request", "rescan");
         if ("rescan".equals(mode)) {
-            execute(call, mode, List.of());
+            execute(call, mode, java.util.Collections.emptyList());
             return;
         }
         boolean folder = "folder".equals(mode);
@@ -165,3 +165,4 @@ public final class DeviceMediaPlugin extends Plugin {
         worker.shutdownNow();
     }
 }
+
