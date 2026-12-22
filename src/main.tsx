@@ -45,6 +45,29 @@ function App() {
     [panel, set] = useState<Panel>(null);
   usePalette(m.track.cover);
   useEffect(() => {
+    function back(event: Event) {
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (dialog) {
+        event.preventDefault();
+        dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+      } else if (open) {
+        event.preventDefault();
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+      } else if (
+        !document.querySelector("nav button:first-child[aria-current]")
+      ) {
+        event.preventDefault();
+        document
+          .querySelector<HTMLButtonElement>("nav button:first-child")
+          ?.click();
+      }
+    }
+    window.addEventListener("weg-back", back);
+    return () => window.removeEventListener("weg-back", back);
+  }, [open]);
+  useEffect(() => {
     document.body.style.overflow = open || panel !== null ? "hidden" : "";
   }, [open, panel]);
   function watch(n: number) {
