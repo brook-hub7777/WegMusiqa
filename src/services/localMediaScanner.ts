@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from "idb";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { mediaKind, readTags, type Tags, type Kind } from "./mediaTags";
 
 export interface DeviceTrack extends Omit<Tags, "cover"> {
@@ -20,6 +21,7 @@ export type ScanRequest =
   | { action: "folder" | "rescan" }
   | { action: "files"; files?: File[]; replace?: number };
 export interface LocalMediaScanner {
+  deviceWide?: boolean;
   restore(): Promise<DeviceTrack[]>;
   scan(
     request: ScanRequest,
@@ -373,10 +375,12 @@ class BrowserScanner implements LocalMediaScanner {
 // The native plugin owns MediaStore queries and resolves content URIs into playable WebView URLs.
 // Stable IDs must be >= localIdBase. Imported files and artwork stay on the device.
 export interface MediaStorePlugin {
-  getPlatformVersion(): Promise<{ sdk: number }>;
-  requestMediaPermissions(options: {
-    permissions: string[];
-  }): Promise<{ granted: boolean }>;
+  requestMediaPermissions(): Promise<{
+    granted: boolean;
+    audio: boolean;
+    video: boolean;
+    selected: boolean;
+  }>;
   listMedia(): Promise<{ tracks: DeviceTrack[] }>;
   scanMedia(options: {
     request: ScanRequest["action"];
@@ -391,18 +395,15 @@ export interface MediaStorePlugin {
 }
 export function androidScanner(plugin: MediaStorePlugin): LocalMediaScanner {
   return {
+    deviceWide: true,
     restore: async () => (await plugin.listMedia()).tracks,
     remove: async (id) => (await plugin.removeMedia({ id })).tracks,
     async scan(req, report, signal) {
-      const { sdk } = await plugin.getPlatformVersion();
-      const permissions =
-        sdk >= 33
-          ? [
-              "android.permission.READ_MEDIA_AUDIO",
-              "android.permission.READ_MEDIA_VIDEO",
-            ]
-          : ["android.permission.READ_EXTERNAL_STORAGE"];
-      if (!(await plugin.requestMediaPermissions({ permissions })).granted)
+      // System document selections carry their own grants, even if broad access is denied.
+      if (
+        req.action === "rescan" &&
+        !(await plugin.requestMediaPermissions()).granted
+      )
         throw new DOMException("Media access denied", "NotAllowedError");
       const listener = await plugin.addListener("scanProgress", report);
       const cancel = () => void plugin.cancelScan();
@@ -415,6 +416,13 @@ export function androidScanner(plugin: MediaStorePlugin): LocalMediaScanner {
         });
         signal.throwIfAborted();
         return result.tracks;
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "CANCELED")
+          throw new DOMException("Selection canceled", "AbortError");
+        if (code === "DENIED")
+          throw new DOMException("Media access denied", "NotAllowedError");
+        throw error;
       } finally {
         signal.removeEventListener("abort", cancel);
         await listener.remove();
@@ -422,4 +430,7 @@ export function androidScanner(plugin: MediaStorePlugin): LocalMediaScanner {
     },
   };
 }
-export const localMediaScanner: LocalMediaScanner = new BrowserScanner();
+export const localMediaScanner: LocalMediaScanner =
+  Capacitor.getPlatform() === "android"
+    ? androidScanner(registerPlugin<MediaStorePlugin>("WegMedia"))
+    : new BrowserScanner();
