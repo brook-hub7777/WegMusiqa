@@ -154,6 +154,34 @@ try {
     await choose("Import", "public/sessions/0.m4a");
     await btn("View Library").click();
     assert.equal(await rows.count(), 3);
+    await choose("Import", "public/sessions/0.m4a");
+    await btn("View Library").click();
+    assert.equal(await rows.count(), 3);
+    if (!fallback) {
+      await p.evaluate(async () => {
+        const root = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle("Music");
+        const file = await root.getFileHandle("Temporary.m4a", {
+          create: true,
+        });
+        const stream = await file.createWritable();
+        await stream.write(await (await fetch("/sessions/1.m4a")).blob());
+        await stream.close();
+      });
+      await scan();
+      assert.equal(await rows.count(), 4);
+      await p.evaluate(async () => {
+        const dir = await (
+          await navigator.storage.getDirectory()
+        ).getDirectoryHandle("Music");
+        await dir.removeEntry("Temporary.m4a");
+      });
+      await scan();
+      await btn("Remove Temporary").click();
+      await p.locator(".unavailable").waitFor({ state: "detached" });
+      assert.equal(await rows.count(), 3);
+    }
     assert.deepEqual(errors, []);
     console.log(
       fallback
