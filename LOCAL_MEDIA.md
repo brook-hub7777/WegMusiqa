@@ -14,17 +14,19 @@ Use **Library → Music** for songs, albums, artists and music folders. **Videos
 - Missing items offer **Relink** and **Remove**. Relinking preserves the track ID and favorites. Removal changes the app library only. A file still inside a linked folder can be discovered again.
 - The index accepts MP3, M4A, WAV, FLAC, OGG, AAC, MP4, WebM, MKV and MOV. The browser must be able to decode the specific codecs for playback and thumbnail capture. Untagged files use a cleaned filename and the app mark when artwork is unavailable.
 
-## Native integration
+## Android
 
-The UI uses `LocalMediaScanner` in [src/services/localMediaScanner.ts](src/services/localMediaScanner.ts). The browser implementation is selected by default. The Android bridge is a contract for a future Capacitor plugin. No APK or native plugin is bundled.
+The [scanner adapter](src/services/localMediaScanner.ts) selects the [WegMedia plugin](android/app/src/main/java/com/wegmusiqa/app/DeviceMediaPlugin.java) inside Capacitor. The web version continues to use browser pickers.
 
-1. Implement the exported `MediaStorePlugin` interface in a Capacitor plugin. Register the plugin and select `androidScanner(plugin)` on Android at the service export. Keep the browser implementation for web.
-2. Declare READ_MEDIA_AUDIO and READ_MEDIA_VIDEO for API 33 and above. Declare READ_EXTERNAL_STORAGE with maxSdkVersion 32 for older devices. The adapter supplies the permission names based on the device SDK. Return a denied result if access is unavailable. Keep queries limited to granted collections.
-3. Have the plugin query MediaStore, maintain stable numeric IDs at or above 10000, and return WebView-playable media and artwork URLs. Implement file selection for the files action and retain the supplied replacement ID when relinking. Report discovery and reading progress through scanProgress. Respect cancellation and remove only local index entries.
-4. Run `npm run test:media` with Chrome for web regressions. Verify actual Android permissions, media URI access, partial grants and process restarts separately on a native build.
+- **Grant Storage Access** starts a device-wide MediaStore scan. Android 13 and newer request music and video access separately. Android 14 and newer can also grant access to selected videos. Android 8 through 12 use read-only external storage access. You can decline and still use individual files or the demos.
+- **Import** and **Add Folder** launch Android document pickers. The app requests persistent read access to the selections. Some providers grant only temporary access.
+- **Library → Library settings → Rescan Library** checks accessible MediaStore collections and linked folders. Use Android Settings → Apps → WegMusiqa → Permissions to change a denied permission.
+- The app stores metadata and sampled artwork in private app storage. It streams indexed media through a local WebView route with byte-range support. Removing an entry leaves your original file intact. Clearing app data or uninstalling clears the index.
+- To test on a phone, scan a known song and video, seek in both, relaunch the app, then move a file and rescan. Test partial permissions and relinking separately. Browser tests do not exercise the Android permission dialogs or MediaStore provider.
 
 ## Open UI references
 
 [NowPlaying permission sheet 0371](https://github.com/21ar/open-ui/blob/350e862519e240770e56423bedaddfe9188d7431/guides/shots/0371/DESIGN.md) shows a button press followed by a system prompt. Here the logo and explanation stay centered, and Grant opens the browser chooser. Cancellation or denial keeps retry and skip available. Escape dismisses onboarding or cancels the active scan.
 
 [CRED scanning loader 0590](https://github.com/21ar/open-ui/blob/350e862519e240770e56423bedaddfe9188d7431/guides/shots/0590/DESIGN.md) shows a ring around changing icons. The amber ring here stays centered while actual audio and video counts update. Once discovery finishes, the progress bar reports completed files. The final check and View Library button replace the loader. These timings and controls are app choices. Reduced motion disables decorative travel.
+
