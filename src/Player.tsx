@@ -168,6 +168,7 @@ export function Player({
   }, [open]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (document.querySelector(".device-dialog[open]")) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       const el = e.target as HTMLElement;
       if (el.matches("input:not([type=range]),textarea,[contenteditable=true]"))
@@ -533,8 +534,18 @@ export function Player({
         )}
       </div>
       {m.error && (
-        <button className="error" onClick={() => m.start(m.id)}>
-          Preview unavailable · Retry
+        <button
+          className="error"
+          onClick={() => {
+            if (track.local) {
+              dismiss();
+              m.step(1);
+            } else m.start(m.id);
+          }}
+        >
+          {track.local
+            ? "Unavailable · Skip track"
+            : "Preview unavailable · Retry"}
         </button>
       )}
     </section>
