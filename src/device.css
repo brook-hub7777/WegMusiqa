@@ -1,0 +1,220 @@
+body:has(.device-dialog[open]) {
+  overflow: hidden;
+}
+.device-dialog {
+  width: min(92vw, 448px);
+  margin: auto;
+}
+.device-dialog::backdrop {
+  background: #0e0808a8;
+  backdrop-filter: blur(16px);
+}
+.device-panel {
+  max-height: 92dvh !important;
+  overflow-y: auto;
+  padding: 26px;
+  border-radius: 28px;
+  background:
+    radial-gradient(100% 65% at 50% 0%, #7238114f, transparent),
+    linear-gradient(142deg, #2c211df7, #171314f7 72%);
+  border-color: #ffda9e26;
+  box-shadow: 0 25px 96px #0009;
+}
+.device-center {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  padding: 9px 6px 0;
+  gap: 12px;
+}
+.device-emblem,
+.scan-symbol {
+  width: 94px;
+  height: 94px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: radial-gradient(#ffb6371a, transparent);
+  border: 1px solid #ffbc5438;
+  border-radius: 50%;
+  position: relative;
+  margin: 0 auto 6px;
+  box-shadow:
+    0 0 0 10px #ffd38b05,
+    0 0 0 21px #ffc56903;
+}
+.device-emblem .mark {
+  width: 60px;
+  height: 66px;
+}
+.device-panel h4 {
+  color: var(--gold);
+}
+.device-center h2 {
+  font-size: clamp(24px, 5vw, 30px);
+  letter-spacing: -0.043em;
+  text-wrap: balance;
+}
+.device-panel p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #d2c6c0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+.device-center button {
+  width: 100%;
+  min-height: 48px;
+}
+.device-center button:focus-visible {
+  outline-offset: 3px;
+}
+.device-center .skip {
+  font-size: 14px;
+  color: #d9ccc3;
+}
+.device-tools,
+.music-views,
+.counts,
+.counts span,
+.device-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.device-tools {
+  margin: 2px 0 17px;
+}
+.device-tools > button:last-child {
+  margin-left: auto;
+}
+.device-group {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  gap: 14px;
+  border-top: 1px solid var(--edge);
+  padding: 12px 5px;
+  border-radius: 0;
+}
+.device-group > svg:first-child,
+.unavailable small {
+  color: var(--gold);
+}
+.device-group img {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+.device-group small {
+  margin-left: auto;
+}
+.unavailable button,
+.music-views button {
+  font-size: 14px;
+}
+.music-views {
+  gap: 2px;
+  margin: 15px 0 -10px;
+  overflow-x: auto;
+}
+.music-views button {
+  flex: 1;
+  max-width: 115px;
+  color: var(--muted);
+}
+.music-views button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #ffb55412;
+}
+.device-tools + .filters {
+  padding: 3px 0;
+  scroll-padding-inline: 6px;
+}
+.counts {
+  gap: 26px;
+  margin: 10px 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+.counts svg {
+  width: 19px;
+  color: var(--gold);
+}
+.scan-symbol svg {
+  width: 36px;
+  height: 36px;
+}
+.scan-symbol.running:after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 3px solid transparent;
+  border-top-color: var(--gold);
+  border-right-color: #ffc46270;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+.scan-symbol.running svg {
+  animation: rise 0.32s ease-out;
+}
+.device-center progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--gold);
+  margin: 0 0 18px;
+}
+.drop-zone {
+  position: fixed;
+  z-index: 10;
+  inset: 14px;
+  background: #19120ded;
+  border: 2px dashed var(--gold);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  pointer-events: none;
+  border-radius: 20px;
+  font-size: 20px;
+}
+@media (max-width: 540px) {
+  .device-panel {
+    padding: 22px 16px;
+  }
+  .device-tools {
+    gap: 7px;
+  }
+  .device-tools .glass,
+  .device-tools .gold {
+    padding: 0 14px;
+  }
+  .device-center button {
+    padding-inline: 8px;
+  }
+  .device-tools + .filters button {
+    padding: 0 14px;
+  }
+}
+@media (max-height: 600px) {
+  .device-emblem,
+  .scan-symbol {
+    width: 55px;
+    height: 55px;
+  }
+  .device-emblem .mark {
+    width: 40px;
+    height: 42px;
+  }
+  .device-center {
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-symbol.running:after,
+  .scan-symbol.running svg {
+    animation: none;
+  }
+}
