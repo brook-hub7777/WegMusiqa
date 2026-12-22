@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import catalog from "./catalog.json";
 import verses from "./verses.json";
+import type { DeviceTrack } from "./services/localMediaScanner";
 export interface Track {
+  local?: DeviceTrack;
   id: number;
   title: string;
   album: string;
@@ -65,6 +67,7 @@ export function mix(ids: number[]) {
   return a;
 }
 export function useMusic() {
+  const [localIds, setLocalIds] = useState<number[]>([]);
   const [id, select] = useState(18),
     [queue, order] = useState(all),
     [history, past] = stored<number[]>("history", []);
@@ -141,6 +144,8 @@ export function useMusic() {
     });
   }
   function start(n: number, ids?: number[], mode = video, shuffled = false) {
+    if (!tracks[n] || tracks[n].local?.unavailable) return;
+    ids = ids?.filter((i) => tracks[i] && !tracks[i].local?.unavailable);
     if (ids) {
       original.current = ids;
       order(shuffled ? [n, ...mix(ids.filter((i) => i !== n))] : ids);
@@ -160,7 +165,60 @@ export function useMusic() {
     run(m);
   }
   function step(dir: number) {
-    start(adjacent(dir));
+    for (let i = 1; i <= queue.length; i++) {
+      const n = adjacent(dir * i);
+      if (!tracks[n]?.local?.unavailable) {
+        start(n);
+        return;
+      }
+    }
+  }
+  function syncLocal(items: DeviceTrack[]) {
+    const kept = new Set(items.map((t) => t.id));
+    const was = track.local;
+    for (const n of localIds) if (!kept.has(n)) delete tracks[n];
+    for (const local of items) {
+      const { id, title, artist, album, cover, duration, kind, url } = local;
+      tracks[id] = {
+        id,
+        title,
+        artist,
+        album,
+        cover,
+        duration,
+        local,
+        [kind]: url,
+      };
+    }
+    setLocalIds([...kept]);
+    const valid = (n: number) => !!tracks[n];
+    const playable = (n: number) => valid(n) && !tracks[n].local?.unavailable;
+    if (was && (!playable(id) || was.url !== tracks[id].local?.url)) {
+      current().pause();
+      const fallback = playable(id) ? id : 18;
+      const t = tracks[fallback];
+      const target = t.video ? film.current : audio.current;
+      target.src = t.video || t.audio!;
+      select(fallback);
+      show(false);
+      play(false);
+      seek(0);
+      duration(t.duration);
+      fail(false);
+      buffer(false);
+      original.current = fallback === 18 ? all : queue.filter(playable);
+      order(original.current);
+      shuffle(false);
+    } else {
+      original.current = original.current.filter(playable);
+      order((q) => q.filter(playable));
+    }
+    if (localIds.some((i) => !kept.has(i))) {
+      fav((a) => a.filter(valid));
+      past((a) => a.filter(valid));
+      remember((a) => a.filter(valid));
+      save((a) => a.map((p) => ({ ...p, ids: p.ids.filter(valid) })));
+    }
   }
   function toggle() {
     const m = current();
@@ -229,6 +287,10 @@ export function useMusic() {
       },
       onError: () => {
         if (active()) {
+          if (track.local) {
+            track.local.unavailable = true;
+            setLocalIds((a) => [...a]);
+          }
           play(false);
           buffer(false);
           fail(true);
@@ -244,13 +306,18 @@ export function useMusic() {
     };
   }
   return {
+    localIds,
+    syncLocal,
     track,
     id,
     queue,
-    history,
-    favorites,
-    recent,
-    playlists,
+    history: history.filter((n) => tracks[n] && !tracks[n].local?.unavailable),
+    favorites: favorites.filter((n) => tracks[n]),
+    recent: recent.filter((n) => tracks[n]),
+    playlists: playlists.map((p) => ({
+      ...p,
+      ids: p.ids.filter((n) => tracks[n]),
+    })),
     save,
     playing,
     waiting,
